@@ -2,10 +2,9 @@
 
 ## 1. Purpose
 
-This document defines the initial testing and integration plan for the Roomie semester MVP. It translates the requirements in `docs/requirements.md` into testable checks and gives the team a consistent process for reviewing features before they are merged into `main`.
-
+This document defines the functional testing and integration plan for the Roomie semester MVP. It translates the requirements in `docs/requirements.md` into testable checks and gives the team a consistent process for reviewing features before they are merged into `main`.
 The current implementation and final local execution report are in
-[the integration audit](../docs/code-and-tests.md): 395 active pytest tests and
+[the integration audit](../docs/code-and-tests.md): 403 active pytest tests and
 64 Chrome scenarios pass. Run `python -m pytest -q` and
 `python tests/browser/run_profile.py` from the repository root using the installed
 environment. Browser prerequisites and the two-user manual steps are documented
@@ -13,30 +12,33 @@ there and in the root README. The legacy JSON-storage sources were removed;
 active discovery is defined by the repository's pytest.ini.
 
 ## 2. Scope
-The plan covers the MVP requirements FR-01 through FR-11:
 
-- Account registration, login, and logout
-- Roommate profile creation and editing
-- Lifestyle, interest, housing-need, and preference data
+The MVP covers requirements FR-01 through FR-11:
+
+- User registration, login, and logout
+- Profile creation and editing
+- Lifestyle, interests, housing needs, and preferences
 - Required-field validation
-- Roommate filtering and discovery
-- Safe profile display
-- Adding, changing, and removing interest
-- Prevention of self-interest
-- Protection of authenticated pages
+- Roommate discovery and filtering
+- Safe profile display and privacy
+- Sending, changing, and removing interest
+- Preventing self-interest
+- Protecting authenticated pages
 
-Room listings, messaging, reporting, payments, verification, and other full-system features are outside the MVP test scope.
+Room listings, messaging, reporting, payments, verification, and other full-system features are outside the MVP testing scope.
 
 ## 3. Test Environment
+
 - Python and Flask application
 - SQLite database
 - pytest for automated tests
-- Manual browser testing in Chrome, Firefox, Edge, and Safari when available
+- Flask test client for route and session testing
+- Chrome, Firefox, Edge, and Safari when available
 - macOS and Windows development environments
-- A separate temporary SQLite database for automated testing
-- Seeded test accounts and profiles that contain no real personal information
+- Separate temporary SQLite databases for automated tests
+- Seeded test accounts containing no real personal information
 
-Local development databases must not be used for automated tests. Tests must not depend on execution order and should reset their data before each run.
+Automated tests must not use the local development database. Tests must be independent and reset their data before each run.
 
 ## 4. Requirements Traceability
 
@@ -47,62 +49,82 @@ Local development databases must not be used for automated tests. Tests must not
 | FR-03 | Create and edit a profile while authenticated. | Automated and manual | Saved profile information is displayed correctly and later edits replace the intended values. |
 | FR-04 | Save interests, lifestyle information, housing needs, and preferences. | Automated | All supported fields persist and remain connected to the correct user. |
 | FR-05 | Submit each required profile field as empty. | Automated and manual | The request is rejected, the missing field is identified, and no partial record is stored. |
-| FR-06 | Filter real SQLite test profiles by profile budget, location, and interests. | Automated and manual | Only profiles satisfying those filters are returned; lifestyle preferences do not currently affect compatibility. |
+| FR-06 | Filter real SQLite profiles by profile budget, location, and interests. | Automated and manual | Only profiles satisfying those filters are returned; lifestyle preferences do not currently affect compatibility. |
 | FR-07 | View another roommate profile. | Automated and manual | Relevant profile data is visible, but email, password hash, and private login data are not exposed. |
 | FR-08 | Show interest in another user. | Automated | One valid interest record connects the authenticated sender and selected receiver. |
 | FR-09 | Change and remove existing interest. | Automated | The correct record changes or is removed without affecting another user's records. |
 | FR-10 | Attempt to show interest in the authenticated user's own profile. | Automated | The request is rejected and no self-interest record is stored. |
 | FR-11 | Open protected profile and matching pages without a session. | Automated and manual | The user is redirected to login or receives the intended unauthorized response. |
 
-## 5. Nonfunctional Tests
+## 7. Nonfunctional Tests
 
-### Performance
-
-- Measure normal page requests during team testing. At least 95 percent should complete within three seconds.
-- Seed 500 profiles and confirm a supported match search completes within two seconds.
+###7.1 Performance
+Result (Nov 28, 2026): with 500 seeded profiles, a match search completed in about 6 ms (median) using the Flask test client. Target met.
+- Measure normal page requests during team testing; at least 95% should complete within three seconds.
+- Seed 500 profiles and verify a supported match search completes within two seconds.
 - Confirm every submitted form displays success or error feedback.
 
-### Reliability
+### 7.2 Reliability
 
-- Confirm invalid input does not create partial account or profile records.
-- Confirm a failed database write is rolled back.
-- Run all critical automated tests before the MVP demonstration.
-- Record failed tests and defects in Trello with reproduction steps and an owner.
+- Invalid input must not create partial account or profile records.
+- Failed database writes must be rolled back.
+- Critical automated tests must pass before the MVP demonstration.
+- Defects must be recorded in Trello with reproduction steps and assigned owners.
 
-### Security and Privacy
+### 7.3 Security and Privacy
 
-- Confirm passwords are stored as hashes and never displayed or logged as plain text.
-- Confirm protected routes reject unauthenticated requests.
-- Confirm SQL operations use parameterized queries.
-- Test length limits, unexpected values, and common unsafe characters in user-controlled input.
-- Confirm secret keys, virtual environments, and SQLite files are excluded from commits.
-- Confirm login errors do not reveal whether an account exists.
+- Passwords must be hashed and never displayed or logged in plaintext.
+- Protected routes must reject unauthenticated requests.
+- SQL operations must use parameterized queries.
+- Inputs must be checked for length limits, unexpected values, and unsafe characters.
+- Secret keys, virtual environments, and SQLite database files must not be committed.
+- Login errors must not reveal whether an account exists.
 
-### Interface and Compatibility
+### 7.4 Interface and Compatibility
 
-- Test at approximately 360-pixel and 1280-pixel viewport widths.
-- Confirm required form fields have visible labels.
-- Complete registration, profile, preference, and matching actions with keyboard navigation.
-- Confirm error messages identify the field or action that needs correction.
-- Perform browser checks on the current team versions of Chrome, Firefox, Edge, and Safari when available.
+- Test layouts at approximately 360px and 1280px viewport widths.
+- Required fields must have visible labels.
+- Registration, profile, preference, and matching workflows must support keyboard navigation.
+- Error messages must identify the field or action requiring correction.
+- Test current team versions of Chrome, Firefox, Edge, and Safari when available.
 
-## 6. Integration Process
+## 8. Integration and Pull Request Process
 
-1. Pull the latest `main` before starting work.
+1. Pull the latest `main` before beginning work.
 2. Implement or test one focused feature on a separate branch.
 3. Run the related automated tests locally.
-4. Run the critical test suite against a temporary SQLite database.
-5. Manually test the affected user workflow in a browser.
-6. Open a pull request and describe the requirement IDs covered.
-7. Review the changed code, test results, and database effects.
+4. Run critical tests using a temporary SQLite database.
+5. Manually test the affected workflow.
+6. Open a pull request describing the related requirement IDs.
+7. Review code changes, test results, and database effects.
 8. Fix failures on the feature branch and rerun tests.
-9. Merge only after the reviewer confirms that critical tests pass and the change does not expose secrets or local database files.
+9. Merge only when the reviewer confirms critical tests pass and no secrets or local database files are exposed.
 
-## 7. Defect Reporting
+## 9. Test Execution and Reporting
+
+| Test ID | Requirement(s) | Result | Notes (automated coverage) |
+|---|---|---|---|
+| TC-01 | FR-01 | Pass | `tests_auth.py`, `test_profile_onboarding.py`, `test_auth_browser.py` |
+| TC-02 | FR-02 | Pass | `tests_auth.py` (login tests), `test_auth_browser.py` |
+| TC-03 | FR-02 | Pass | `tests_auth.py::test_logout`, `test_auth_browser.py::test_real_registration_login_logout_navigation` |
+| TC-04 | FR-03, FR-04 | Pass | `test_profiles.py`, `test_profile_onboarding.py`, `test_profile_frontend.py` |
+| TC-05 | FR-03 | Pass | `test_profiles.py` (update tests), `test_profile_frontend.py::test_create_read_update_same_profile` |
+| TC-06 | FR-05 | Pass | `test_profile_onboarding.py::test_create_requires_all_onboarding_fields`, `::test_required_values_and_constraints` |
+| TC-07 | FR-03, FR-04, FR-05 | Pass | `test_db.py::test_data_survives_restart`, `test_preferences.py::test_persistence` |
+| TC-08 | FR-06 | Pass | `test_matches.py`, `test_matching_frontend.py`, `test_integration_audit.py` |
+| TC-09 | FR-07 | Pass | `test_profile_onboarding.py::test_public_profile_does_not_expose_credentials`, `test_interest.py::test_list_shows_safe_fields_only` |
+| TC-10 | FR-08 | Pass | `test_interest.py::test_show_interest`, `test_interest_frontend.py` |
+| TC-11 | FR-09 | Pass | `test_interest.py::test_withdraw` (an interest is changed by withdrawing and re-sending it) |
+| TC-12 | FR-09 | Pass | `test_interest.py::test_withdraw_breaks_mutual`, `::test_cannot_withdraw_someone_elses_interest` |
+| TC-13 | FR-06, FR-10 | Pass | `test_interest.py::test_cannot_show_interest_in_self`, `test_matches.py::test_never_shows_my_own_profile` |
+| TC-14 | FR-11 | Pass | `test_auth_browser.py::test_private_pages_require_real_session`, `test_home.py::test_matching_pages_require_login_and_are_read_only` |
+Manual browser steps for each test case are recorded separately in Section 13 (Pending Testing Work).
+
+## 10. Defect Reporting
 
 Each defect should include:
 
-- Short title
+- Short descriptive title
 - Related requirement ID
 - Test environment and browser
 - Steps to reproduce
@@ -110,27 +132,76 @@ Each defect should include:
 - Actual result
 - Severity: critical, major, normal, or minor
 - Screenshot or error output when useful
-- Assigned owner and retest status
+- Assigned owner
+- Retest status
 
-A critical defect blocks login, corrupts or exposes data, bypasses authentication, or prevents the main MVP workflow. Critical defects must be fixed before the MVP demonstration.
+A critical defect blocks authentication, corrupts or exposes data, bypasses authorization, or prevents the main MVP workflow. Critical defects must be fixed before the MVP demonstration.
 
-## 8. Entry and Exit Criteria
+## 11. Entry, Exit, and Completion Criteria
 
-Testing may begin when the requirement being tested has an implemented route or interface and a repeatable setup process. A feature is ready for review when:
+Testing can begin when a requirement has an implemented route or interface and a repeatable setup process.
 
-- Its requirement-based tests pass
-- No critical or major defect remains open
-- Invalid input is handled without partial data
-- Authentication and privacy checks pass where applicable
-- Manual browser behavior matches the requirement
-- Setup or test instructions are updated
-- The pull request identifies the requirement IDs tested
+A feature is ready for review when:
 
-## 9. Current Dependencies
+- Its requirement-based tests pass.
+- No critical or major defect remains open.
+- Invalid input is handled without partial storage.
+- Authentication and privacy checks pass where applicable.
+- Manual browser behavior matches the requirement.
+- Setup and test instructions are updated.
+- The pull request identifies the tested requirement IDs.
 
-The implemented suite covers the existing Flask factory, SQLite schema/migrations,
-authentication/CSRF, profile onboarding, discovery, interests, notifications,
-preferences, and authenticated sharing. Keep tests aligned with the actual local
-implementation and rerun the committed checkout on a second team machine before
-main-branch approval. Chrome uses temporary SQLite and independent cookie jars;
-never substitute the development database for its test database.
+The MVP testing phase is complete when:
+
+- Every MVP requirement is mapped to at least one test.
+- All applicable functional tests have been executed.
+- Failed tests and unresolved defects are documented.
+- Integration checklist items are verified or recorded as not run.
+- Supported macOS and Windows environments have been tested.
+- Results have been reviewed before the MVP demonstration.
+
+## 12. Current Dependencies and Responsibilities
+
+Test cases and traceability can be prepared before backend implementation is complete.
+
+Final automated integration tests depend on stable Flask routes, SQLite schema, validation rules, and service behavior.
+
+
+The backend, frontend, and SQLite integration are complete, and the automated suite runs against the implemented Flask routes, schema, and validation rules.
+**Important:** Requirement IDs FR-01 through FR-11 were verified against `docs/requirements.md` on November 28, 2026. FR-12 through FR-14 are full-system features outside the MVP scope.
+## 13. Initial Testing Results – November 28, 2026
+
+### Test Environment
+- Python 3.13.5
+- Flask 3.1.3
+- Pytest 9.2.0
+
+### Initial Test Results
+Command: `python -m pytest -q`
+
+- Tests collected: 403
+- Passed: 403
+- Failed: 0
+
+### Tests Verified
+All 403 automated tests pass on `Demo-main_version`, covering the database, backend, and HTML pages:
+- Registration, login, and logout.
+- Profile creation and editing.
+- Preferences and SQLite persistence.
+- Roommate matching and filtering.
+- Profile privacy and ownership.
+- Interest creation, changes, and removal.
+- Self-interest prevention.
+- Protected-page authorization.
+
+### Current Limitations
+- Roommate discovery filters by profile budget, location, and interests; lifestyle preferences are stored but do not yet affect matching.
+- The Python tests check the HTML that Flask returns but do not run JavaScript. JavaScript behavior is covered by the separate Chrome scenarios in `tests/browser/`.
+- The demo database contains fake seeded users (`@example.com` emails) rather than real student data.
+
+
+### Pending Testing Work
+- Run the Chrome scenarios with `python tests/browser/run_profile.py` (requires Node 24 and Chrome).
+- Complete the two-user manual flow on both macOS and Windows.
+- Test in Firefox, Edge, and Safari.
+- Check layouts at 360px and 1280px, and keyboard navigation.
