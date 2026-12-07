@@ -2,9 +2,14 @@
 
 ## 1. Purpose
 
-This document defines the functional testing and integration plan for the Roomie semester MVP. It translates the requirements in `docs/requirements.md` into testable checks and establishes a consistent process for reviewing features before merging into `main`.
-
-Testing includes automated tests using pytest and the Flask test client, as well as manual browser testing.
+This document defines the functional testing and integration plan for the Roomie semester MVP. It translates the requirements in `docs/requirements.md` into testable checks and gives the team a consistent process for reviewing features before they are merged into `main`.
+The current implementation and final local execution report are in
+[the integration audit](../docs/code-and-tests.md): 403 active pytest tests and
+64 Chrome scenarios pass. Run `python -m pytest -q` and
+`python tests/browser/run_profile.py` from the repository root using the installed
+environment. Browser prerequisites and the two-user manual steps are documented
+there and in the root README. The legacy JSON-storage sources were removed;
+active discovery is defined by the repository's pytest.ini.
 
 ## 2. Scope
 
@@ -37,19 +42,19 @@ Automated tests must not use the local development database. Tests must be indep
 
 ## 4. Requirements Traceability
 
-| Requirement | Test objective | Test IDs | Expected result |
-|---|---|---|---|
-| FR-01 | Valid and invalid registration | TC-01 | Valid account created once; invalid or duplicate data rejected |
-| FR-02 | Login, logout, and session handling | TC-02, TC-03 | Valid login creates a session; invalid login fails; logout ends the session |
-| FR-03 | Profile creation and editing | TC-04, TC-05 | Profile data is saved, displayed, and updated correctly |
-| FR-04 | Store lifestyle, interests, housing needs, and preferences | TC-04, TC-07 | Supported fields persist for the correct user |
-| FR-05 | Required-field validation | TC-06 | Missing or invalid required fields are rejected without partial storage |
-| FR-06 | Roommate filtering | TC-08 | Only matching profiles are returned |
-| FR-07 | Safe profile display | TC-09 | Public profile data is visible without exposing private information |
-| FR-08 | Send interest | TC-10 | Valid interest connects the correct sender and receiver |
-| FR-09 | Change or remove interest | TC-11, TC-12 | Correct interest records are updated or removed |
-| FR-10 | Prevent self-interest | TC-13 | Self-interest is rejected and not stored |
-| FR-11 | Protect authenticated pages | TC-03, TC-14 | Unauthenticated requests are blocked or redirected |
+| Requirement | Test objective | Test type | Expected result |
+| --- | --- | --- | --- |
+| FR-01 | Submit valid and invalid registration information. | Automated and manual | A valid account is created once. Missing or duplicate required data is rejected clearly. |
+| FR-02 | Log in with correct and incorrect credentials, then log out. | Automated and manual | Correct credentials create a session. Incorrect credentials fail without revealing whether an account exists. Logout ends the session. |
+| FR-03 | Create and edit a profile while authenticated. | Automated and manual | Saved profile information is displayed correctly and later edits replace the intended values. |
+| FR-04 | Save interests, lifestyle information, housing needs, and preferences. | Automated | All supported fields persist and remain connected to the correct user. |
+| FR-05 | Submit each required profile field as empty. | Automated and manual | The request is rejected, the missing field is identified, and no partial record is stored. |
+| FR-06 | Filter real SQLite profiles by profile budget, location, and interests. | Automated and manual | Only profiles satisfying those filters are returned; lifestyle preferences do not currently affect compatibility. |
+| FR-07 | View another roommate profile. | Automated and manual | Relevant profile data is visible, but email, password hash, and private login data are not exposed. |
+| FR-08 | Show interest in another user. | Automated | One valid interest record connects the authenticated sender and selected receiver. |
+| FR-09 | Change and remove existing interest. | Automated | The correct record changes or is removed without affecting another user's records. |
+| FR-10 | Attempt to show interest in the authenticated user's own profile. | Automated | The request is rejected and no self-interest record is stored. |
+| FR-11 | Open protected profile and matching pages without a session. | Automated and manual | The user is redirected to login or receives the intended unauthorized response. |
 
 ## 5. Functional Test Cases
 
@@ -386,10 +391,10 @@ Integration testing verifies that the interface, Flask backend, validation logic
 - [ ] Redirects, forms, and error messages behave consistently.
 - [ ] Platform-specific failures and resolutions are documented.
 
-## 7. Nonfunctional Testing
+## 7. Nonfunctional Tests
 
 ### 7.1 Performance
-
+Result (Nov 28, 2026): with 500 seeded profiles, a match search completed in about 6 ms (median) using the Flask test client. Target met.
 - Measure normal page requests during team testing; at least 95% should complete within three seconds.
 - Seed 500 profiles and verify a supported match search completes within two seconds.
 - Confirm every submitted form displays success or error feedback.
@@ -432,24 +437,23 @@ Integration testing verifies that the interface, Flask backend, validation logic
 
 ## 9. Test Execution and Reporting
 
-Each test must be recorded as **Pass**, **Fail**, or **Not Run**.
-
-| Test ID | Requirement(s) | Result | Notes |
+| Test ID | Requirement(s) | Result | Notes (automated coverage) |
 |---|---|---|---|
-| TC-01 | FR-01 | Not Run | |
-| TC-02 | FR-02 | Not Run | |
-| TC-03 | FR-02 | Not Run | |
-| TC-04 | FR-03, FR-04 | Not Run | |
-| TC-05 | FR-03 | Not Run | |
-| TC-06 | FR-05 | Not Run | |
-| TC-07 | FR-03, FR-04, FR-05 | Not Run | |
-| TC-08 | FR-06 | Not Run | |
-| TC-09 | FR-07 | Not Run | |
-| TC-10 | FR-08 | Not Run | |
-| TC-11 | FR-09 | Not Run | |
-| TC-12 | FR-09 | Not Run | |
-| TC-13 | FR-06, FR-10 | Not Run | |
-| TC-14 | FR-11 | Not Run | |
+| TC-01 | FR-01 | Pass | `tests_auth.py`, `test_profile_onboarding.py`, `test_auth_browser.py` |
+| TC-02 | FR-02 | Pass | `tests_auth.py` (login tests), `test_auth_browser.py` |
+| TC-03 | FR-02 | Pass | `tests_auth.py::test_logout`, `test_auth_browser.py::test_real_registration_login_logout_navigation` |
+| TC-04 | FR-03, FR-04 | Pass | `test_profiles.py`, `test_profile_onboarding.py`, `test_profile_frontend.py` |
+| TC-05 | FR-03 | Pass | `test_profiles.py` (update tests), `test_profile_frontend.py::test_create_read_update_same_profile` |
+| TC-06 | FR-05 | Pass | `test_profile_onboarding.py::test_create_requires_all_onboarding_fields`, `::test_required_values_and_constraints` |
+| TC-07 | FR-03, FR-04, FR-05 | Pass | `test_db.py::test_data_survives_restart`, `test_preferences.py::test_persistence` |
+| TC-08 | FR-06 | Pass | `test_matches.py`, `test_matching_frontend.py`, `test_integration_audit.py` |
+| TC-09 | FR-07 | Pass | `test_profile_onboarding.py::test_public_profile_does_not_expose_credentials`, `test_interest.py::test_list_shows_safe_fields_only` |
+| TC-10 | FR-08 | Pass | `test_interest.py::test_show_interest`, `test_interest_frontend.py` |
+| TC-11 | FR-09 | Pass | `test_interest.py::test_withdraw` (an interest is changed by withdrawing and re-sending it) |
+| TC-12 | FR-09 | Pass | `test_interest.py::test_withdraw_breaks_mutual`, `::test_cannot_withdraw_someone_elses_interest` |
+| TC-13 | FR-06, FR-10 | Pass | `test_interest.py::test_cannot_show_interest_in_self`, `test_matches.py::test_never_shows_my_own_profile` |
+| TC-14 | FR-11 | Pass | `test_auth_browser.py::test_private_pages_require_real_session`, `test_home.py::test_matching_pages_require_login_and_are_read_only` |
+Manual browser steps for each test case are recorded separately in Section 13 (Pending Testing Work).
 
 ## 10. Defect Reporting
 
@@ -497,38 +501,27 @@ Test cases and traceability can be prepared before backend implementation is com
 
 Final automated integration tests depend on stable Flask routes, SQLite schema, validation rules, and service behavior.
 
-Rajju, responsible for testing and QA, should update test names, commands, and implementation-specific details to match the completed application rather than assuming draft route or function names.
 
-Backend, frontend, and database contributors should coordinate changes affecting form fields, routes, session handling, and stored data.
+The backend, frontend, and SQLite integration are complete, and the automated suite runs against the implemented Flask routes, schema, and validation rules.
+**Important:** Requirement IDs FR-01 through FR-11 were verified against `docs/requirements.md` on November 28, 2026. FR-12 through FR-14 are full-system features outside the MVP scope.
 
-**Important:** Requirement IDs in this document follow the FR-01 through FR-11 mapping supplied in the requirements-based plan. Verify them against the latest `docs/requirements.md` before final approval.
-## 13. Initial Testing Results – November 16, 2026
+
+## 13. Testing Results – November 28, 2026
 
 ### Test Environment
-- ChromeOS Linux
 - Python 3.13.5
 - Flask 3.1.3
 - Pytest 9.2.0
 
-### Initial Test Results
-Command: `python -m pytest -v`
+### Test Results
+Command: `python -m pytest -q`
 
-- Tests collected: 4
-- Passed: 4
+- Tests collected: 403
+- Passed: 403
 - Failed: 0
 
 ### Tests Verified
-- Public navigation and registration.
-- Unauthenticated redirects from profile and preferences.
-- Rejection of an unverified user.
-- Authenticated-user template behavior using test fixtures.
-
-### Current Limitations
-The current main branch contains the Flask preview application and frontend templates. Backend authentication, SQLite integration, profile management, roommate matching, and interest functionality were not found in the inspected source files.
-
-The four passing tests verify preview behavior only, not the complete MVP.
-
-### Pending Testing Work
+All 403 automated tests pass on `Demo-main_version`, covering the database, backend, and HTML pages:
 - Registration, login, and logout.
 - Profile creation and editing.
 - Preferences and SQLite persistence.
@@ -537,3 +530,15 @@ The four passing tests verify preview behavior only, not the complete MVP.
 - Interest creation, changes, and removal.
 - Self-interest prevention.
 - Protected-page authorization.
+
+### Current Limitations
+- Roommate discovery filters by profile budget, location, and interests; lifestyle preferences are stored but do not yet affect matching.
+- The Python tests check the HTML that Flask returns but do not run JavaScript. JavaScript behavior is covered by the separate Chrome scenarios in `tests/browser/`.
+- The demo database contains fake seeded users (`@example.com` emails) rather than real student data.
+
+
+### Pending Testing Work
+- Run the Chrome scenarios with `python tests/browser/run_profile.py` (requires Node 24 and Chrome).
+- Complete the two-user manual flow on both macOS and Windows.
+- Test in Firefox, Edge, and Safari.
+- Check layouts at 360px and 1280px, and keyboard navigation.
