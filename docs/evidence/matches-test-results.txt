@@ -1,0 +1,29 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /home/rajju/Roomie/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/rajju/Roomie
+collecting ... collected 21 items
+
+src/roomie/tests/test_matches.py::test_requires_login PASSED             [  4%]
+src/roomie/tests/test_matches.py::test_never_shows_my_own_profile PASSED [  9%]
+src/roomie/tests/test_matches.py::test_ranked_by_shared_interests PASSED [ 14%]
+src/roomie/tests/test_matches.py::test_shows_which_interests_are_shared PASSED [ 19%]
+src/roomie/tests/test_matches.py::test_works_without_my_own_profile PASSED [ 23%]
+src/roomie/tests/test_matches.py::test_no_other_users PASSED             [ 28%]
+src/roomie/tests/test_matches.py::test_filter_max_budget PASSED          [ 33%]
+src/roomie/tests/test_matches.py::test_filter_min_budget PASSED          [ 38%]
+src/roomie/tests/test_matches.py::test_filter_budget_range PASSED        [ 42%]
+src/roomie/tests/test_matches.py::test_budget_filter_skips_profiles_without_budget PASSED [ 47%]
+src/roomie/tests/test_matches.py::test_filter_location_is_case_insensitive_and_partial PASSED [ 52%]
+src/roomie/tests/test_matches.py::test_filter_one_interest PASSED        [ 57%]
+src/roomie/tests/test_matches.py::test_filter_several_interests_means_any PASSED [ 61%]
+src/roomie/tests/test_matches.py::test_filters_combine PASSED            [ 66%]
+src/roomie/tests/test_matches.py::test_limit PASSED                      [ 71%]
+src/roomie/tests/test_matches.py::test_bad_filters_return_400[max_budget=abc] PASSED [ 76%]
+src/roomie/tests/test_matches.py::test_bad_filters_return_400[max_budget=-5] PASSED [ 80%]
+src/roomie/tests/test_matches.py::test_bad_filters_return_400[min_budget=12.5] PASSED [ 85%]
+src/roomie/tests/test_matches.py::test_bad_filters_return_400[limit=ten] PASSED [ 90%]
+src/roomie/tests/test_matches.py::test_bad_filters_return_400[min_budget=900&max_budget=500] PASSED [ 95%]
+src/roomie/tests/test_matches.py::test_sql_injection_in_location_is_just_text PASSED [100%]
+
+============================= 21 passed in 21.71s ==============================
